@@ -6,6 +6,8 @@
  * parsed into the discriminated union below.
  */
 
+import type { ChunkStrategy } from "../runtime/chunker";
+
 export type WaitStep = {
   type: "wait";
   ms: number;
@@ -19,6 +21,14 @@ export type ReasoningStartStep = {
 export type ReasoningDeltaStep = {
   type: "reasoning_delta";
   text: string;
+  /**
+   * Optional chunking shorthand. When set, the executor splits `text` into
+   * N chunks according to `chunkBy` and emits one SSE delta per chunk, with
+   * a `wait` of `intervalMs` (default: 0) between chunks. `intervalMs`
+   * without `chunkBy` is a schema error.
+   */
+  chunkBy?: ChunkStrategy;
+  intervalMs?: number;
 };
 
 export type ReasoningEndStep = {
@@ -33,6 +43,14 @@ export type TextStartStep = {
 export type TextDeltaStep = {
   type: "text_delta";
   text: string;
+  /**
+   * Optional chunking shorthand. When set, the executor splits `text` into
+   * N chunks according to `chunkBy` and emits one SSE delta per chunk, with
+   * a `wait` of `intervalMs` (default: 0) between chunks. `intervalMs`
+   * without `chunkBy` is a schema error.
+   */
+  chunkBy?: ChunkStrategy;
+  intervalMs?: number;
 };
 
 export type TextEndStep = {

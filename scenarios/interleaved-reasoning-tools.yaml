@@ -1,0 +1,102 @@
+id: interleaved-reasoning-tools
+description: >
+  Reproduction fixture for a client-side bug observed when reasoning
+  blocks surround tool calls, with multiple subsequent tool calls in each
+  reasoning→tools phase. Shape:
+
+    reasoning₁ → (1s) → tool₁ₐ → tool₁ᵦ → (client executes both)
+    reasoning₂ → (1s) → tool₂ₐ → tool₂ᵦ → (client executes both)
+    (1s) → final text → completed
+
+  Each tool-call phase ends with `response.completed`, and the client
+  must come back with `function_call_output` for EVERY pending tool call
+  before the scenario will advance (the mock rejects partial
+  continuations loudly — see buildMissingToolOutputsScenario in
+  src/server/responses.ts). That matches real Responses API parallel
+  tool-call semantics.
+
+  The 1s waits sit at every reasoning→tools and final tool→text boundary
+  so each phase transition is visually distinct. A smaller 300ms pause
+  sits between the two tool calls within each block so the client has a
+  chance to render the first function_call item before the second
+  arrives — stress-tests any list / accumulator that may not handle two
+  sibling function_call items appearing back-to-back.
+
+  Uses the read-only `read` tool throughout on paths that exist in this
+  repo, so the scenario is safe to ship in the canonical library.
+
+steps:
+  # ====================================================================
+  # Turn 1 — initial reasoning, then two back-to-back tool calls.
+  # ====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Let me start by getting the big picture. I will pull up the README and the package manifest in parallel so I can see the project shape and the configured scripts at the same time."
+    chunkBy: word
+    intervalMs: 60
+  - type: reasoning_end
+
+  - type: wait
+    ms: 1000
+
+  - type: tool_call
+    name: "read"
+    args:
+      path: "README.md"
+    callId: "call_interleaved_1a"
+  - type: wait
+    ms: 300
+  - type: tool_call
+    name: "read"
+    args:
+      path: "package.json"
+    callId: "call_interleaved_1b"
+  - type: completed
+
+  # ====================================================================
+  # Turn 2 — after function_call_output arrives for BOTH call_interleaved_1a
+  # and call_interleaved_1b: a second reasoning block, then two more
+  # back-to-back tool calls.
+  # ====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Good, that gives me the overview. Now I want to inspect the streaming runtime — specifically the chunker and the executor — to see how text chunking and scenario step dispatch are actually implemented."
+    chunkBy: word
+    intervalMs: 60
+  - type: reasoning_end
+
+  - type: wait
+    ms: 1000
+
+  - type: tool_call
+    name: "read"
+    args:
+      path: "src/runtime/chunker.ts"
+    callId: "call_interleaved_2a"
+  - type: wait
+    ms: 300
+  - type: tool_call
+    name: "read"
+    args:
+      path: "src/runtime/executor.ts"
+    callId: "call_interleaved_2b"
+  - type: completed
+
+  # ====================================================================
+  # Turn 3 — after function_call_output arrives for BOTH call_interleaved_2a
+  # and call_interleaved_2b: a visible pause, then the final streamed
+  # answer.
+  # ====================================================================
+
+  - type: wait
+    ms: 1000
+
+  - type: text_start
+  - type: text_delta
+    text: "Now I have a full picture: the README and package manifest give the project shape, and the chunker plus executor show how scenarios are streamed over SSE. Here is the summary you asked for."
+    chunkBy: word
+    intervalMs: 70
+  - type: text_end
+  - type: completed

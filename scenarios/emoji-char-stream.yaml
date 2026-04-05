@@ -1,0 +1,133 @@
+id: emoji-char-stream
+description: >
+  Regression demo for grapheme-cluster chunking under `chunkBy: char`. The
+  runtime segments text with `Intl.Segmenter({ granularity: "grapheme" })`,
+  so each composite glyph — astral-plane emoji, regional-indicator flags,
+  skin-tone modifiers, ZWJ sequences, keycap sequences, and decomposed
+  combining marks — arrives on the wire as exactly one
+  `response.output_text.delta`. A UI client watching this scenario should
+  never see a half-formed glyph flash on screen.
+
+  Pacing is deliberately slow (one chunk per labelled case every 600ms,
+  plus 120ms per grapheme in the inline prose at the end) so the
+  single-delta-per-grapheme behavior is visibly distinct from label
+  streaming. Use this as a smoke test when touching src/runtime/chunker.ts
+  or when validating a frontend renderer against composite glyphs.
+
+steps:
+  - type: text_start
+
+  # Each labelled case below pairs an unchunked label (sent as one delta)
+  # with a chunked payload. The payloads are chosen so that a code-point
+  # splitter would produce multiple deltas but the Intl.Segmenter
+  # implementation produces exactly one. The corresponding unit assertions
+  # live in test/unit/chunker.test.ts.
+
+  # Case 1 — single astral-plane emoji. Trivially one chunk even under the
+  # old code-point behavior; included as a baseline sanity check.
+  - type: text_delta
+    text: "1. Single astral emoji (👋): "
+  - type: text_delta
+    text: "👋"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 2 — precomposed é (U+00E9). One code point, one grapheme.
+  - type: text_delta
+    text: "2. Precomposed é (U+00E9): "
+  - type: text_delta
+    text: "é"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 3 — decomposed é ("e" + U+0301 combining acute). Two code points
+  # but one grapheme — the segmenter keeps them together. Explicit escape
+  # for the combining acute to defeat NFC normalization that some editors
+  # silently apply; this MUST stay as U+0065 U+0301 for the case to differ
+  # meaningfully from case 2.
+  - type: text_delta
+    text: "3. Decomposed é (e + U+0301 combining acute): "
+  - type: text_delta
+    text: "e\u0301"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 4 — US flag. Two regional-indicator code points that form a single
+  # flag grapheme. A code-point splitter would briefly render the bare "U"
+  # box before snapping to the flag; the segmenter never does.
+  - type: text_delta
+    text: "4. Flag 🇺🇸 (two regional indicators): "
+  - type: text_delta
+    text: "🇺🇸"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 5 — waving hand with medium skin-tone modifier. Base emoji plus
+  # U+1F3FD stays attached as one chunk.
+  - type: text_delta
+    text: "5. Skin tone 👋🏽 (base + U+1F3FD modifier): "
+  - type: text_delta
+    text: "👋🏽"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 6 — ZWJ family. Five code points (man, ZWJ, woman, ZWJ, girl) that
+  # collapse into a single grapheme cluster. This is the most visually
+  # striking case: a code-point splitter would show the family assembling
+  # piece by piece; the segmenter emits the whole cluster atomically.
+  - type: text_delta
+    text: "6. ZWJ family 👨‍👩‍👧 (man + ZWJ + woman + ZWJ + girl): "
+  - type: text_delta
+    text: "👨‍👩‍👧"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 7 — keycap sequence. Digit + VS16 + combining keycap, one grapheme.
+  - type: text_delta
+    text: "7. Keycap 1️⃣ (digit + VS16 + combining keycap): "
+  - type: text_delta
+    text: "1️⃣"
+    chunkBy: char
+    intervalMs: 200
+  - type: text_delta
+    text: "\n"
+  - type: wait
+    ms: 600
+
+  # Case 8 — mixed prose. Exercises segmenter boundaries between ASCII
+  # characters and a composite ZWJ cluster in a realistic sentence: each
+  # ASCII letter is its own grapheme, the whole family emoji is a single
+  # grapheme, and no grapheme is split across deltas.
+  - type: text_delta
+    text: "8. Inline in prose: "
+  - type: text_delta
+    text: "hi 👨‍👩‍👧 there"
+    chunkBy: char
+    intervalMs: 120
+
+  - type: text_end
+  - type: completed

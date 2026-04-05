@@ -5,12 +5,19 @@
  * selector like `@mock[tool-call-interrupt] inspect this file`.
  *
  * The parser:
- *   - extracts the scenario id from the leading selector
- *   - returns the remainder of the message as scenario input
+ *   - extracts the scenario id from a selector that is anchored to the
+ *     start of any line in the message
+ *   - returns the remainder of the message (everything after the selector)
+ *     as scenario input
  *   - leaves the message unchanged if no selector is present
  *
- * The selector is anchored to the start of the message so that incidental
- * mentions of `@mock[...]` deeper in the body do not accidentally trigger it.
+ * Anchoring to the start of a *line* (not just the start of the whole
+ * message) lets clients prepend session context — e.g. a `<context ...>`
+ * preamble describing the current view — ahead of the user's actual text
+ * without breaking selector resolution, while still preventing incidental
+ * mid-sentence mentions of `@mock[...]` from triggering a scenario.
+ * Leading indentation before the selector (spaces/tabs only, not
+ * newlines) is tolerated.
  */
 
 export interface ScenarioSelection {
@@ -19,7 +26,10 @@ export interface ScenarioSelection {
 }
 
 // Allowed scenario ids: letters, digits, dashes, underscores, dots, slashes.
-const SELECTOR_RE = /^\s*@mock\[([A-Za-z0-9_.\-/]+)\]\s*/;
+// `[ \t]*` (not `\s*`) at the front so the `^` multiline anchor actually
+// means "start of a line" — `\s` would otherwise swallow the preceding
+// newline and defeat the anchor.
+const SELECTOR_RE = /^[ \t]*@mock\[([A-Za-z0-9_.\-/]+)\]\s*/m;
 
 export function parseScenarioSelector(
   message: string | null | undefined,
@@ -28,6 +38,8 @@ export function parseScenarioSelector(
   const match = SELECTOR_RE.exec(message);
   if (!match) return null;
   const id = match[1];
-  const remainder = message.slice(match[0].length);
+  // Use match.index because the match may not be at position 0 (multi-line
+  // mode — the selector can live on any line, not just the first).
+  const remainder = message.slice(match.index + match[0].length);
   return { id, remainder };
 }

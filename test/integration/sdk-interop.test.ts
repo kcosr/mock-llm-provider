@@ -552,16 +552,24 @@ describe("OpenAI SDK interop", () => {
     // Scenarios we skip in this sweep:
     //   - hang / disconnect terminals can't be exercised through a simple
     //     `for await` without an external timeout — covered by responses.test.ts.
-    //   - paced-* scenarios intentionally include long `wait` steps for UI
-    //     demos; running them through this loop would push the suite past
-    //     vitest's default timeout. Their protocol correctness is covered by
-    //     the non-paced fixtures, which use the same step types.
+    //   - paced-*, emoji-char-stream, interleaved-reasoning-tools, and
+    //     attachment-and-questions intentionally include long chunked
+    //     reasoning / text streams and ~1s inter-phase `wait` steps for UI
+    //     demos and reproduction fixtures; running them through this sweep
+    //     would push cumulative runtime past vitest's default per-test
+    //     timeout. Their protocol correctness is covered by the non-paced
+    //     fixtures (same step types) and, for emoji-char-stream
+    //     specifically, by test/unit/chunker.test.ts which asserts
+    //     grapheme-cluster chunking directly.
     const skipIds = new Set([
       "tool-call-then-hang",
       "tool-call-then-disconnect",
       "tool-call-interrupt",
       "paced-stream",
       "paced-tool-then-answer",
+      "emoji-char-stream",
+      "interleaved-reasoning-tools",
+      "attachment-and-questions",
     ]);
 
     // Build a dedicated harness that actually loads the real canonical

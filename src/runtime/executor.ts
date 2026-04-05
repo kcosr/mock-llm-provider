@@ -7,7 +7,8 @@ import {
   type SseWriter,
   buildResponseObject,
 } from "../protocol/sse";
-import type { Scenario, ScenarioStep } from "../scenarios/types";
+import type { ReasoningDeltaStep, Scenario, ScenarioStep, TextDeltaStep } from "../scenarios/types";
+import { chunkText } from "./chunker";
 import type { ScenarioState } from "./state";
 import { type ToolRegistry, ToolValidationError } from "./tools";
 
@@ -112,8 +113,18 @@ export class ScenarioExecutor {
       }
       const step = scenario.steps[state.nextStepIndex];
       const boundary = await this.runStep(step);
-      // Advance past this step regardless of outcome — the step has been
-      // handled and should not be replayed on resumption.
+      // If the step returned null (meaning "continue") but the abort
+      // signal fired during its await chain, it means an inner
+      // interruptible op (chunk loop, runWait) short-circuited with
+      // partial state. Leave nextStepIndex pointing at this step so a
+      // resume (tool-result continuation) replays the whole step fresh,
+      // instead of silently skipping the rest of its side effects —
+      // e.g. the trailing chunks of a chunkBy text_delta. Terminal
+      // boundaries (completed/error/disconnect/hang/cancelled) still
+      // advance below, because the step is done either way.
+      if (boundary === null && this.ctx.abortSignal.aborted) {
+        return this.result("disconnect");
+      }
       state.nextStepIndex++;
       if (boundary !== null) {
         return this.result(boundary);
@@ -159,7 +170,7 @@ export class ScenarioExecutor {
         this.openReasoningItem(step.itemId);
         return null;
       case "reasoning_delta":
-        this.appendReasoningDelta(step.text);
+        await this.appendReasoningDelta(step);
         return null;
       case "reasoning_end":
         this.closeReasoningItem();
@@ -168,7 +179,7 @@ export class ScenarioExecutor {
         this.openMessageItem(step.itemId);
         return null;
       case "text_delta":
-        this.appendTextDelta(step.text);
+        await this.appendTextDelta(step);
         return null;
       case "text_end":
         this.closeMessageItem();
@@ -229,18 +240,26 @@ export class ScenarioExecutor {
     });
   }
 
-  private appendReasoningDelta(text: string): void {
+  private async appendReasoningDelta(step: ReasoningDeltaStep): Promise<void> {
     if (!this.openReasoning) {
       this.openReasoningItem();
     }
     const reasoning = this.openReasoning as OpenReasoning;
-    reasoning.summaryText += text;
-    this.ctx.sse.send("response.reasoning_summary_text.delta", {
-      item_id: reasoning.itemId,
-      output_index: reasoning.index,
-      summary_index: 0,
-      delta: text,
-    });
+    const chunks = step.chunkBy ? chunkText(step.text, step.chunkBy) : [step.text];
+    for (let i = 0; i < chunks.length; i++) {
+      if (this.ctx.abortSignal.aborted) return;
+      const chunk = chunks[i];
+      reasoning.summaryText += chunk;
+      this.ctx.sse.send("response.reasoning_summary_text.delta", {
+        item_id: reasoning.itemId,
+        output_index: reasoning.index,
+        summary_index: 0,
+        delta: chunk,
+      });
+      if (step.intervalMs && i < chunks.length - 1) {
+        await this.runWait(step.intervalMs);
+      }
+    }
   }
 
   private closeReasoningItem(): void {
@@ -299,19 +318,27 @@ export class ScenarioExecutor {
     });
   }
 
-  private appendTextDelta(delta: string): void {
+  private async appendTextDelta(step: TextDeltaStep): Promise<void> {
     if (!this.openMessage) {
       this.openMessageItem();
     }
     const message = this.openMessage as OpenMessage;
-    message.text += delta;
-    this.ctx.sse.send("response.output_text.delta", {
-      item_id: message.itemId,
-      output_index: message.index,
-      content_index: 0,
-      delta,
-      logprobs: [],
-    });
+    const chunks = step.chunkBy ? chunkText(step.text, step.chunkBy) : [step.text];
+    for (let i = 0; i < chunks.length; i++) {
+      if (this.ctx.abortSignal.aborted) return;
+      const chunk = chunks[i];
+      message.text += chunk;
+      this.ctx.sse.send("response.output_text.delta", {
+        item_id: message.itemId,
+        output_index: message.index,
+        content_index: 0,
+        delta: chunk,
+        logprobs: [],
+      });
+      if (step.intervalMs && i < chunks.length - 1) {
+        await this.runWait(step.intervalMs);
+      }
+    }
   }
 
   private closeMessageItem(): void {

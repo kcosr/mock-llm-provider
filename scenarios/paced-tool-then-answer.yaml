@@ -2,8 +2,7 @@ id: paced-tool-then-answer
 description: >
   Longer visibly-streamed turn that exercises reasoning, a tool call, more
   reasoning after the tool output arrives, and a final streamed answer —
-  all with natural word-by-word pacing. Demonstrates the full tool round-
-  trip with variable pauses at punctuation and sentence breaks.
+  all with word-by-word pacing via the `chunkBy` shorthand.
 
   The scripted tool is `read` with `path: README.md`, which pi-mono / the
   assistant app will actually execute against the session's working
@@ -16,94 +15,26 @@ description: >
 
 steps:
   # =====================================================================
-  # Part 1: first HTTP response — pre-tool reasoning, then tool call,
-  # then response.completed so the client can execute the tool.
+  # Part 1: first HTTP response — pre-tool reasoning, then a streamed
+  # tool call, then response.completed so the client can execute the tool.
   # =====================================================================
 
   - type: reasoning_start
   - type: reasoning_delta
-    text: "Let "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "me "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "figure "
-  - type: wait
-    ms: 80
-  - type: reasoning_delta
-    text: "out "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "what "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "this "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "repository "
-  - type: wait
-    ms: 120
-  - type: reasoning_delta
-    text: "is."
+    text: "Let me figure out what this repository is."
+    chunkBy: word
+    intervalMs: 70
   - type: wait
     ms: 400
   - type: reasoning_delta
-    text: " I "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "will "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "start "
-  - type: wait
-    ms: 70
-  - type: reasoning_delta
-    text: "by "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "reading "
-  - type: wait
-    ms: 90
-  - type: reasoning_delta
-    text: "the "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "README "
-  - type: wait
-    ms: 100
-  - type: reasoning_delta
-    text: "to "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "see "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "the "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "project "
-  - type: wait
-    ms: 100
-  - type: reasoning_delta
-    text: "summary."
+    text: " I will start by reading the README to see the project summary."
+    chunkBy: word
+    intervalMs: 70
   - type: reasoning_end
   - type: wait
     ms: 600
 
-  # --- Streamed tool call (low-level, chunked arguments) ---------------
+  # Low-level chunked tool call — simulates the args streaming in piecewise.
   - type: tool_call_start
     name: "read"
     callId: "call_paced_1"
@@ -146,324 +77,38 @@ steps:
 
   - type: reasoning_start
   - type: reasoning_delta
-    text: "OK,"
-  - type: wait
-    ms: 300
-  - type: reasoning_delta
-    text: " I "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "have "
-  - type: wait
-    ms: 60
-  - type: reasoning_delta
-    text: "what "
-  - type: wait
-    ms: 60
-  - type: reasoning_delta
-    text: "I "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "need."
+    text: "OK, I have what I need."
+    chunkBy: word
+    intervalMs: 70
   - type: wait
     ms: 400
   - type: reasoning_delta
-    text: " Let "
-  - type: wait
-    ms: 50
-  - type: reasoning_delta
-    text: "me "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "summarize "
-  - type: wait
-    ms: 120
-  - type: reasoning_delta
-    text: "the "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "point "
-  - type: wait
-    ms: 70
-  - type: reasoning_delta
-    text: "of "
-  - type: wait
-    ms: 40
-  - type: reasoning_delta
-    text: "the "
-  - type: wait
-    ms: 30
-  - type: reasoning_delta
-    text: "project "
-  - type: wait
-    ms: 100
-  - type: reasoning_delta
-    text: "plainly."
+    text: " Let me summarize the point of the project plainly."
+    chunkBy: word
+    intervalMs: 70
   - type: reasoning_end
   - type: wait
     ms: 800
 
-  # --- Final streamed assistant message --------------------------------
+  # Final streamed assistant message — three sentences with paragraph pauses.
   - type: text_start
-
   - type: text_delta
-    text: "This "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "repository "
-  - type: wait
-    ms: 120
-  - type: text_delta
-    text: "hosts "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "a "
-  - type: wait
-    ms: 30
-  - type: text_delta
-    text: "standalone "
-  - type: wait
-    ms: 130
-  - type: text_delta
-    text: "mock "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "LLM "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "backend "
-  - type: wait
-    ms: 90
-  - type: text_delta
-    text: "that "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "replays "
-  - type: wait
-    ms: 100
-  - type: text_delta
-    text: "pre-authored "
-  - type: wait
-    ms: 140
-  - type: text_delta
-    text: "scenarios "
-  - type: wait
-    ms: 110
-  - type: text_delta
-    text: "as "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "OpenAI "
-  - type: wait
-    ms: 90
-  - type: text_delta
-    text: "Responses-compatible "
-  - type: wait
-    ms: 180
-  - type: text_delta
-    text: "SSE "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "streams."
+    text: "This repository hosts a standalone mock LLM backend that replays pre-authored scenarios as OpenAI Responses-compatible SSE streams."
+    chunkBy: word
+    intervalMs: 75
   - type: wait
     ms: 500
-
   - type: text_delta
-    text: " The "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "goal "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "is "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "to "
-  - type: wait
-    ms: 30
-  - type: text_delta
-    text: "reproduce "
-  - type: wait
-    ms: 120
-  - type: text_delta
-    text: "streaming "
-  - type: wait
-    ms: 100
-  - type: text_delta
-    text: "behavior,"
-  - type: wait
-    ms: 260
-  - type: text_delta
-    text: " reasoning "
-  - type: wait
-    ms: 110
-  - type: text_delta
-    text: "blocks,"
-  - type: wait
-    ms: 220
-  - type: text_delta
-    text: " tool "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "calls,"
-  - type: wait
-    ms: 220
-  - type: text_delta
-    text: " and "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "failure "
-  - type: wait
-    ms: 100
-  - type: text_delta
-    text: "modes "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "against "
-  - type: wait
-    ms: 90
-  - type: text_delta
-    text: "a "
-  - type: wait
-    ms: 30
-  - type: text_delta
-    text: "deterministic "
-  - type: wait
-    ms: 150
-  - type: text_delta
-    text: "fixture,"
-  - type: wait
-    ms: 260
-  - type: text_delta
-    text: " so "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "client "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "apps "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "can "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "be "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "tested "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "without "
-  - type: wait
-    ms: 90
-  - type: text_delta
-    text: "a "
-  - type: wait
-    ms: 30
-  - type: text_delta
-    text: "real "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "model."
+    text: " The goal is to reproduce streaming behavior, reasoning blocks, tool calls, and failure modes against a deterministic fixture, so client apps can be tested without a real model."
+    chunkBy: word
+    intervalMs: 70
   - type: wait
     ms: 600
-
   - type: text_delta
-    text: " Scenarios "
-  - type: wait
-    ms: 120
-  - type: text_delta
-    text: "live "
-  - type: wait
-    ms: 60
-  - type: text_delta
-    text: "as "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "YAML "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "files "
-  - type: wait
-    ms: 70
-  - type: text_delta
-    text: "and "
-  - type: wait
-    ms: 50
-  - type: text_delta
-    text: "hot-reload "
-  - type: wait
-    ms: 140
-  - type: text_delta
-    text: "on "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "change,"
-  - type: wait
-    ms: 260
-  - type: text_delta
-    text: " which "
-  - type: wait
-    ms: 80
-  - type: text_delta
-    text: "makes "
-  - type: wait
-    ms: 70
-  - type: text_delta
-    text: "it "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "fast "
-  - type: wait
-    ms: 70
-  - type: text_delta
-    text: "to "
-  - type: wait
-    ms: 30
-  - type: text_delta
-    text: "iterate "
-  - type: wait
-    ms: 100
-  - type: text_delta
-    text: "on "
-  - type: wait
-    ms: 40
-  - type: text_delta
-    text: "wire-protocol "
-  - type: wait
-    ms: 150
-  - type: text_delta
-    text: "bugs."
+    text: " Scenarios live as YAML files and hot-reload on change, which makes it fast to iterate on wire-protocol bugs."
+    chunkBy: word
+    intervalMs: 70
   - type: wait
     ms: 500
-
   - type: text_end
   - type: completed
