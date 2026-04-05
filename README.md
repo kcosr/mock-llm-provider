@@ -269,8 +269,53 @@ Practical numbers:
 | Explicit "thinking" gap | 800–1500ms |
 | Test hang detection | 5000ms+ |
 
-See `scenarios/paced-stream.yaml` and `scenarios/paced-tool-then-answer.yaml`
-for fully-paced examples.
+### `chunkBy` shorthand for paced text
+
+Writing `text_delta` + `wait` pairs for every word gets verbose fast. Both
+`text_delta` and `reasoning_delta` accept an optional `chunkBy` + `intervalMs`
+shorthand that splits the text at runtime and emits one SSE delta per chunk
+with waits in between:
+
+```yaml
+- type: text_delta
+  text: "Streaming text is surprisingly tricky to get right."
+  chunkBy: word     # "word" | "char"
+  intervalMs: 70    # wait between chunks; omit for back-to-back emission
+```
+
+- **`chunkBy: word`** splits on whitespace, keeping leading whitespace
+  attached to the following word — mimics how real LLMs stream tokens.
+- **`chunkBy: char`** emits one SSE event per user-perceived character
+  (grapheme cluster, via `Intl.Segmenter`). Composite glyphs — ZWJ emoji
+  like 👨‍👩‍👧, regional-indicator flags like 🇺🇸, skin-tone modifiers
+  like 👋🏽, keycaps like 1️⃣, and combining-mark sequences like `e` +
+  U+0301 — stay together as a single chunk, so a client that re-renders
+  on every delta never sees half-formed glyphs.
+- **`intervalMs`** is the gap between consecutive chunks. `intervalMs`
+  without `chunkBy` is a schema error — the validator rejects it rather
+  than letting ambiguous intent through.
+- Without `chunkBy`, a delta is emitted as one SSE event exactly as before
+  (backward compatible with every existing scenario).
+
+Mix the shorthand with explicit `wait` steps to get variable pacing — e.g.
+paced words within a sentence, a longer pause at a paragraph break:
+
+```yaml
+- type: text_delta
+  text: "First sentence with steady word pacing."
+  chunkBy: word
+  intervalMs: 70
+- type: wait
+  ms: 500                 # longer pause between sentences
+- type: text_delta
+  text: "Second sentence continues at the same word rate."
+  chunkBy: word
+  intervalMs: 70
+```
+
+See `scenarios/paced-stream.yaml` (15 steps, ~8s runtime) and
+`scenarios/paced-tool-then-answer.yaml` (33 steps including tool call,
+~14s runtime) for full examples.
 
 ## Canonical scenario library
 

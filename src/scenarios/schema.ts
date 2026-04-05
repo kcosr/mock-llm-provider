@@ -48,6 +48,49 @@ function requireNumber(obj: Record<string, unknown>, key: string, path: string[]
   return value;
 }
 
+const VALID_CHUNK_STRATEGIES = new Set(["word", "char"] as const);
+
+function validateChunking(
+  raw: Record<string, unknown>,
+  path: string[],
+): { chunkBy?: "word" | "char"; intervalMs?: number } {
+  const chunkByRaw = raw.chunkBy;
+  const intervalRaw = raw.intervalMs;
+  let chunkBy: "word" | "char" | undefined;
+  let intervalMs: number | undefined;
+
+  if (chunkByRaw !== undefined) {
+    if (typeof chunkByRaw !== "string" || !VALID_CHUNK_STRATEGIES.has(chunkByRaw as never)) {
+      throw new ScenarioValidationError(
+        `chunkBy must be one of ${[...VALID_CHUNK_STRATEGIES].join(", ")}`,
+        [...path, "chunkBy"],
+      );
+    }
+    chunkBy = chunkByRaw as "word" | "char";
+  }
+
+  if (intervalRaw !== undefined) {
+    if (typeof intervalRaw !== "number" || !Number.isFinite(intervalRaw)) {
+      throw new ScenarioValidationError("intervalMs must be a finite number", [
+        ...path,
+        "intervalMs",
+      ]);
+    }
+    if (intervalRaw < 0) {
+      throw new ScenarioValidationError("intervalMs must be >= 0", [...path, "intervalMs"]);
+    }
+    if (chunkBy === undefined) {
+      throw new ScenarioValidationError(
+        "intervalMs requires chunkBy — set chunkBy to control how the text is split",
+        [...path, "intervalMs"],
+      );
+    }
+    intervalMs = intervalRaw;
+  }
+
+  return { chunkBy, intervalMs };
+}
+
 const VALID_STEP_TYPES: ReadonlySet<ScenarioStepType> = new Set([
   "wait",
   "reasoning_start",
@@ -89,14 +132,28 @@ function validateStep(raw: unknown, path: string[]): ScenarioStep {
     }
     case "reasoning_start":
       return { type: "reasoning_start", itemId: optionalString(raw, "itemId", path) };
-    case "reasoning_delta":
-      return { type: "reasoning_delta", text: requireString(raw, "text", path) };
+    case "reasoning_delta": {
+      const { chunkBy, intervalMs } = validateChunking(raw, path);
+      return {
+        type: "reasoning_delta",
+        text: requireString(raw, "text", path),
+        ...(chunkBy ? { chunkBy } : {}),
+        ...(intervalMs !== undefined ? { intervalMs } : {}),
+      };
+    }
     case "reasoning_end":
       return { type: "reasoning_end" };
     case "text_start":
       return { type: "text_start", itemId: optionalString(raw, "itemId", path) };
-    case "text_delta":
-      return { type: "text_delta", text: requireString(raw, "text", path) };
+    case "text_delta": {
+      const { chunkBy, intervalMs } = validateChunking(raw, path);
+      return {
+        type: "text_delta",
+        text: requireString(raw, "text", path),
+        ...(chunkBy ? { chunkBy } : {}),
+        ...(intervalMs !== undefined ? { intervalMs } : {}),
+      };
+    }
     case "text_end":
       return { type: "text_end" };
     case "tool_call": {

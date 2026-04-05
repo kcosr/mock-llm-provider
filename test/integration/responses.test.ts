@@ -1,128 +1,19 @@
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 
+import {
+  invalidToolArgs,
+  midStreamError,
+  readTool,
+  reasoningThenAnswer,
+  streamedSuccess,
+  toolCallDisconnect,
+  toolCallExactHang,
+  toolCallThenAnswer,
+  twoToolCalls,
+} from "../fixtures/scenarios";
 import { buildRequestBody, createTestApp, listenTestApp, readUntil } from "../helpers/app";
 import { eventNames, findEvents, parseSseEvents, requireEvent } from "../helpers/sse";
-
-const streamedSuccess = `
-id: streamed-success
-steps:
-  - type: text_start
-  - type: text_delta
-    text: "Hello"
-  - type: text_delta
-    text: " world"
-  - type: text_end
-  - type: completed
-`;
-
-const reasoningThenAnswer = `
-id: reasoning-then-answer
-steps:
-  - type: reasoning_start
-  - type: reasoning_delta
-    text: "thinking"
-  - type: reasoning_end
-  - type: text_start
-  - type: text_delta
-    text: "answer"
-  - type: text_end
-  - type: completed
-`;
-
-const toolCallThenAnswer = `
-id: tool-call-then-answer
-steps:
-  - type: tool_call
-    name: "read"
-    args:
-      path: "README.md"
-    callId: "call_abc"
-  - type: completed
-  - type: text_start
-  - type: text_delta
-    text: "done"
-  - type: text_end
-  - type: completed
-`;
-
-const toolCallExactHang = `
-id: tool-call-exact-hang
-steps:
-  - type: tool_call_start
-    name: "read"
-    callId: "call_hang"
-    itemId: "fc_call_hang"
-  - type: tool_call_delta
-    callId: "call_hang"
-    argumentsDelta: "{\\"path\\":\\"README.md\\"}"
-  - type: tool_call_end
-    callId: "call_hang"
-  - type: hang
-`;
-
-const midStreamError = `
-id: mid-stream-error
-steps:
-  - type: text_start
-  - type: text_delta
-    text: "partial"
-  - type: error
-    code: "rate_limited"
-    message: "Too fast"
-`;
-
-const toolCallDisconnect = `
-id: tool-call-disconnect
-steps:
-  - type: tool_call
-    name: "read"
-    args:
-      path: "README.md"
-    callId: "call_disc"
-  - type: disconnect
-`;
-
-const invalidToolArgs = `
-id: invalid-tool-args
-steps:
-  - type: tool_call
-    name: "read"
-    args:
-      wrong: "no path field"
-  - type: completed
-`;
-
-const twoToolCalls = `
-id: two-tool-calls
-steps:
-  - type: tool_call
-    name: "read"
-    args:
-      path: "a.txt"
-    callId: "call_two_a"
-  - type: tool_call
-    name: "read"
-    args:
-      path: "b.txt"
-    callId: "call_two_b"
-  - type: completed
-  - type: text_start
-  - type: text_delta
-    text: "both read"
-  - type: text_end
-  - type: completed
-`;
-
-const readTool = {
-  name: "read",
-  parameters: {
-    type: "object",
-    properties: { path: { type: "string" } },
-    required: ["path"],
-    additionalProperties: false,
-  },
-};
 
 describe("POST /v1/responses — protocol streaming", () => {
   const cleanups: Array<() => void> = [];
@@ -635,6 +526,101 @@ steps:
       );
       expect(text).toContain('"delta":"stuck"');
       expect(text).not.toContain("response.completed");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("replays a chunked text_delta in full when the client disconnects mid-chunk and later resumes", async () => {
+    // Regression: the executor's run loop used to advance nextStepIndex
+    // past any step that returned null (continue). But chunkBy deltas
+    // early-return from their chunk loop on abort, which is ALSO a null
+    // return — so nextStepIndex would jump past the interrupted delta.
+    // On a later tool-result resume the mock would skip the rest of the
+    // chunked text silently, leaving the resuming client short N chunks of
+    // content. Fix: when a step returns null but the abort signal fired
+    // during its await chain, leave nextStepIndex pointing at the step so
+    // resume replays it from the top. See src/runtime/executor.ts::run.
+    const yaml = `
+id: mid-chunk-resume
+steps:
+  - type: tool_call
+    name: "read"
+    args:
+      path: "README.md"
+    callId: "call_midchunk_1"
+  - type: text_start
+  - type: text_delta
+    text: "ABCDEFGHI"
+    chunkBy: char
+    intervalMs: 120
+  - type: text_end
+  - type: completed
+`;
+    const { baseUrl, store, cleanup } = await listenTestApp({
+      "mid-chunk-resume": yaml,
+    });
+    const key = "sess-midchunk";
+    try {
+      // Turn 1: start the stream, wait until a couple of mid-string chunks
+      // have arrived, then abort the fetch (simulating a client disconnect).
+      // The text_delta is the step at index 2 in the scenario
+      // (tool_call=0, text_start=1, text_delta=2).
+      const TEXT_DELTA_INDEX = 2;
+      const body = await readUntil(
+        `${baseUrl}/v1/responses`,
+        buildRequestBody({
+          userMessage: "@mock[mid-chunk-resume] go",
+          promptCacheKey: key,
+          tools: [readTool],
+        }),
+        (acc) => /"delta":"C"/.test(acc),
+        3000,
+      );
+      expect(body).toContain('"delta":"A"');
+      expect(body).toContain('"delta":"C"');
+      // The disconnect must have happened before all nine chunks arrived,
+      // otherwise the test is not actually exercising the mid-chunk path.
+      expect(body).not.toContain('"delta":"I"');
+      // Give the server handler a microtask tick to finish unwinding the
+      // aborted run() and persist the final state.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      // The bug: nextStepIndex would have advanced to 3 (text_end),
+      // silently losing chunks D..I on resume. With the fix, it stays at 2.
+      const state = store.get(key);
+      expect(state).toBeDefined();
+      expect(state?.nextStepIndex).toBe(TEXT_DELTA_INDEX);
+      expect(state?.pendingToolCallIds.has("call_midchunk_1")).toBe(true);
+
+      // Turn 2: resume via function_call_output. The executor should
+      // replay the chunked text_delta from the top, emitting all 9 chars
+      // in a self-contained envelope, then close cleanly.
+      const continuation = await fetch(`${baseUrl}/v1/responses`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          buildRequestBody({
+            promptCacheKey: key,
+            tools: [readTool],
+            extraInputItems: [
+              {
+                type: "function_call_output",
+                call_id: "call_midchunk_1",
+                output: "file contents",
+              },
+            ],
+          }),
+        ),
+      });
+      const resumeText = await continuation.text();
+      const events = parseSseEvents(resumeText);
+      expect(eventNames(events)).toContain("response.completed");
+      const deltas = findEvents(events, "response.output_text.delta").map(
+        (e) => (e.data as { delta: string }).delta,
+      );
+      // Full text replayed — none of the post-disconnect chunks are lost.
+      expect(deltas.join("")).toBe("ABCDEFGHI");
     } finally {
       await cleanup();
     }

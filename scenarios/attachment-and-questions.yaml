@@ -1,0 +1,118 @@
+id: attachment-and-questions
+description: >
+  Demonstrates two assistant-app plugin tools in one scripted session:
+
+    1. `attachment_send` — ships a small inline base64-encoded markdown
+       file to the user as a persistent attachment bubble.
+    2. `questions_ask` — presents a short questionnaire (text + select +
+       textarea) and waits for the user's answers.
+
+  Shape (three HTTP turns separated by `response.completed`):
+
+    turn 1: reasoning → attachment_send → completed
+    turn 2: reasoning → questions_ask → completed
+    turn 3: acknowledgement text → completed
+
+  REQUIRES the assistant-app tool registry (this is the app at
+  ../assistant that layers `attachment_send` and the `questions` plugin
+  on top of pi-mono). A bare pi-mono client that only exposes the
+  read-only tools will reject the `attachment_send` / `questions_ask`
+  tool_call with a validation error — that's expected.
+
+  Neither tool touches the caller's filesystem: `attachment_send` uses
+  the inline `dataBase64` source (not `path`) and stores the blob in the
+  assistant session only, and `questions_ask` only renders UI.
+
+steps:
+  # ====================================================================
+  # Turn 1 — brief intro reasoning, then send the markdown attachment.
+  # ====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Let me start by dropping a small markdown note into the chat as an attachment so we have something concrete to reference."
+    chunkBy: word
+    intervalMs: 55
+  - type: reasoning_end
+
+  - type: wait
+    ms: 600
+
+  - type: tool_call
+    name: "attachment_send"
+    args:
+      title: "Mock Attachment Demo"
+      fileName: "mock-attachment-demo.md"
+      contentType: "text/markdown"
+      # Base64 of a small (~240-byte) markdown file. Computed from the
+      # source shown in the description; see the build step in the repo
+      # history for reproduction.
+      dataBase64: "IyBNb2NrIEF0dGFjaG1lbnQgRGVtbwoKSGVsbG8gZnJvbSB0aGUgKiptb2NrLWxsbS1wcm92aWRlcioqLiBUaGlzIGZpbGUgd2FzIHNlbnQgdmlhIHRoZQpgYXR0YWNobWVudF9zZW5kYCB0b29sIHVzaW5nIGlubGluZSBiYXNlNjQgY29udGVudC4KCi0gSXRlbSBvbmUKLSBJdGVtIHR3bwotIEl0ZW0gdGhyZWUKCl9TZWUgc2NlbmFyaW9zL2F0dGFjaG1lbnQtYW5kLXF1ZXN0aW9ucy55YW1sIGZvciB0aGUgc291cmNlLl8K"
+    callId: "call_attach_1"
+  - type: completed
+
+  # ====================================================================
+  # Turn 2 — after the attachment is registered, ask a short questionnaire.
+  # ====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Good, the attachment is live. Now I want to gather a little context from you so I can tailor the next step — just three quick questions."
+    chunkBy: word
+    intervalMs: 55
+  - type: reasoning_end
+
+  - type: wait
+    ms: 600
+
+  - type: tool_call
+    name: "questions_ask"
+    args:
+      prompt: "A few quick questions before we continue."
+      schema:
+        title: "Quick context"
+        description: "This helps me tailor the rest of the session."
+        submitLabel: "Send answers"
+        fields:
+          - id: "name"
+            type: "text"
+            label: "What should I call you?"
+            required: true
+            placeholder: "Your name or handle"
+            maxLength: 60
+          - id: "focus"
+            type: "select"
+            label: "What are you focused on right now?"
+            required: true
+            options:
+              - label: "Frontend / UI rendering"
+                value: "frontend"
+              - label: "Backend / streaming runtime"
+                value: "backend"
+              - label: "Testing / scenario authoring"
+                value: "testing"
+              - label: "Something else"
+                value: "other"
+          - id: "notes"
+            type: "textarea"
+            label: "Anything specific you want to dig into?"
+            required: false
+            placeholder: "Optional — a bug, a curiosity, a goal…"
+            maxLength: 500
+    callId: "call_questions_1"
+  - type: completed
+
+  # ====================================================================
+  # Turn 3 — after the questionnaire answers arrive, brief acknowledgement.
+  # ====================================================================
+
+  - type: wait
+    ms: 600
+
+  - type: text_start
+  - type: text_delta
+    text: "Thanks — I have the attachment delivered and your answers in hand. In a real session I would use them to pick the next steps; this scenario ends here so you can inspect the wire protocol."
+    chunkBy: word
+    intervalMs: 65
+  - type: text_end
+  - type: completed
