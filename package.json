@@ -1,6 +1,6 @@
 {
   "name": "mock-llm-provider",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Standalone scripted mock LLM provider backend for scenario-driven streaming tests.",
   "type": "commonjs",
