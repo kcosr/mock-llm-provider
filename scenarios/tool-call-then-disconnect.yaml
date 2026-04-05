@@ -1,0 +1,14 @@
+id: tool-call-then-disconnect
+description: >
+  Emits a read-only `ls` tool call and then drops the SSE connection without
+  a response.completed event. Exercises client reconnect / resume paths.
+
+steps:
+  - type: tool_call
+    name: "ls"
+    args:
+      path: "."
+    callId: "call_tc_disc_1"
+  - type: wait
+    ms: 25
+  - type: disconnect

@@ -1,0 +1,26 @@
+id: grep-then-answer
+description: >
+  Scripted `grep` tool call followed by a continuation that references the
+  search results. Exercises a read-only search tool through the full tool
+  round-trip.
+
+steps:
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Searching for the relevant pattern."
+  - type: reasoning_end
+  - type: tool_call
+    name: "grep"
+    args:
+      pattern: "TODO"
+      path: "."
+      glob: "*.md"
+    callId: "call_grep_1"
+  - type: completed
+
+  # Continuation request after function_call_output arrives.
+  - type: text_start
+  - type: text_delta
+    text: "Here is what the search turned up."
+  - type: text_end
+  - type: completed

@@ -1,0 +1,21 @@
+id: find-then-answer
+description: >
+  Scripted `find` tool call followed by a continuation that references the
+  located files. Exercises a read-only glob-find tool through the full tool
+  round-trip.
+
+steps:
+  - type: tool_call
+    name: "find"
+    args:
+      pattern: "**/*.md"
+      path: "."
+      limit: 50
+    callId: "call_find_1"
+  - type: completed
+
+  - type: text_start
+  - type: text_delta
+    text: "Located the matching files."
+  - type: text_end
+  - type: completed

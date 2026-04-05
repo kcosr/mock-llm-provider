@@ -1,0 +1,15 @@
+id: reasoning-then-answer
+description: Reasoning summary followed by a streamed final answer.
+
+steps:
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Reviewing the request"
+  - type: reasoning_delta
+    text: " and weighing the options."
+  - type: reasoning_end
+  - type: text_start
+  - type: text_delta
+    text: "After thinking it through, here is the answer."
+  - type: text_end
+  - type: completed

@@ -1,0 +1,24 @@
+id: tool-call-then-answer
+description: >
+  Emits a scripted tool call, waits for the follow-up request carrying the
+  tool output, then streams a final answer that references the tool result.
+
+steps:
+  # First request: tool call.
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "I will need to read the file first."
+  - type: reasoning_end
+  - type: tool_call
+    name: "read"
+    args:
+      path: "README.md"
+    callId: "call_tc_then_answer_1"
+  - type: completed
+
+  # Continuation request (after function_call_output arrives): final answer.
+  - type: text_start
+  - type: text_delta
+    text: "Based on the file contents, the answer is ready."
+  - type: text_end
+  - type: completed

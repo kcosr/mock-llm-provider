@@ -1,0 +1,47 @@
+{
+  "name": "mock-llm-provider",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone scripted mock LLM provider backend for scenario-driven streaming tests.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "lint-staged": "lint-staged",
+    "prepare": "husky install",
+    "start": "node dist/server/index.js"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs,json,md}": ["biome format --write"]
+  },
+  "dependencies": {
+    "ajv": "^8.18.0",
+    "ajv-formats": "^3.0.1",
+    "chokidar": "^5.0.0",
+    "express": "^4.21.2",
+    "yaml": "^2.8.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.0",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.13.1",
+    "@types/supertest": "^6.0.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.0",
+    "openai": "^6.33.0",
+    "supertest": "^7.1.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^4.0.18"
+  }
+}

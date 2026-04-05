@@ -1,0 +1,22 @@
+id: tool-call-interrupt
+description: >
+  Reproduces the doc canonical example: reasoning, a partially streamed tool
+  call (exact mode), and then a hung stream.
+
+steps:
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Inspecting the repository state."
+  - type: wait
+    ms: 150
+  - type: tool_call_start
+    name: "read"
+    callId: "call_1"
+    itemId: "fc_call_1"
+  - type: tool_call_delta
+    callId: "call_1"
+    itemId: "fc_call_1"
+    argumentsDelta: "{\"path\":\"README.md\"}"
+  - type: wait
+    ms: 250
+  - type: hang

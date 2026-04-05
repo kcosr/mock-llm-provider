@@ -1,0 +1,16 @@
+id: mid-stream-error
+description: >
+  Streams partial assistant text and then fails with a response.failed event.
+  Useful for reproducing mid-turn error rendering bugs.
+
+steps:
+  - type: text_start
+  - type: text_delta
+    text: "Working on it"
+  - type: text_delta
+    text: "..."
+  - type: wait
+    ms: 25
+  - type: error
+    code: "rate_limited"
+    message: "Provider returned 429 while streaming."

@@ -1,0 +1,305 @@
+id: paced-stream
+description: >
+  Long visibly-streamed response with natural word-by-word pacing. A short
+  reasoning block, a pause, two paragraphs of streamed text with punctuation-
+  aware timing, and a clean terminal. Useful for eyeballing streaming UIs,
+  demo screenshots, or confirming that incremental deltas render correctly.
+  End-to-end runtime is roughly 10–12 seconds.
+
+steps:
+  # --- Reasoning block ---------------------------------------------------
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Planning "
+  - type: wait
+    ms: 60
+  - type: reasoning_delta
+    text: "out "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "how "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "to "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "demonstrate "
+  - type: wait
+    ms: 90
+  - type: reasoning_delta
+    text: "streaming "
+  - type: wait
+    ms: 80
+  - type: reasoning_delta
+    text: "clearly."
+  - type: reasoning_end
+  - type: wait
+    ms: 900
+
+  # --- Assistant message starts -----------------------------------------
+  - type: text_start
+
+  # --- Paragraph 1: "why streaming is tricky" ---------------------------
+  - type: text_delta
+    text: "Streaming "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "text "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "is "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "surprisingly "
+  - type: wait
+    ms: 110
+  - type: text_delta
+    text: "tricky "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "get "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "right."
+  - type: wait
+    ms: 500
+  - type: text_delta
+    text: " Most "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "bugs "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "hide "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "in "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "gaps"
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: " — "
+  - type: wait
+    ms: 260
+  - type: text_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "moments "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "between "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "tokens "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "where "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "your "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "UI "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "has "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "decide "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "whether "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "commit "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "last "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "partial "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "word,"
+  - type: wait
+    ms: 260
+  - type: text_delta
+    text: " redraw "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "cursor,"
+  - type: wait
+    ms: 220
+  - type: text_delta
+    text: " or "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "reflow "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "surrounding "
+  - type: wait
+    ms: 130
+  - type: text_delta
+    text: "layout."
+  - type: wait
+    ms: 700
+
+  # --- Paragraph break --------------------------------------------------
+  - type: text_delta
+    text: "\n\n"
+  - type: wait
+    ms: 250
+
+  # --- Paragraph 2: "what the mock backend is good for" ----------------
+  - type: text_delta
+    text: "A "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "scripted "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "backend "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "like "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "this "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "one "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "lets "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "you "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "reproduce "
+  - type: wait
+    ms: 120
+  - type: text_delta
+    text: "those "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "moments "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "deterministically,"
+  - type: wait
+    ms: 320
+  - type: text_delta
+    text: " so "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "you "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "can "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "fix "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "them "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "once "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "and "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "keep "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "them "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "fixed."
+  - type: wait
+    ms: 600
+
+  # --- Terminal ---------------------------------------------------------
+  - type: text_end
+  - type: completed

@@ -1,0 +1,469 @@
+id: paced-tool-then-answer
+description: >
+  Longer visibly-streamed turn that exercises reasoning, a tool call, more
+  reasoning after the tool output arrives, and a final streamed answer —
+  all with natural word-by-word pacing. Demonstrates the full tool round-
+  trip with variable pauses at punctuation and sentence breaks.
+
+  The scripted tool is `read` with `path: README.md`, which pi-mono / the
+  assistant app will actually execute against the session's working
+  directory. If that file doesn't exist, the tool returns an error and
+  the scenario still resumes cleanly — the post-tool reasoning doesn't
+  assume any specific file contents.
+
+  End-to-end runtime is roughly 10–14 seconds plus whatever the client
+  takes to execute the tool.
+
+steps:
+  # =====================================================================
+  # Part 1: first HTTP response — pre-tool reasoning, then tool call,
+  # then response.completed so the client can execute the tool.
+  # =====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Let "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "me "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "figure "
+  - type: wait
+    ms: 80
+  - type: reasoning_delta
+    text: "out "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "what "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "this "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "repository "
+  - type: wait
+    ms: 120
+  - type: reasoning_delta
+    text: "is."
+  - type: wait
+    ms: 400
+  - type: reasoning_delta
+    text: " I "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "will "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "start "
+  - type: wait
+    ms: 70
+  - type: reasoning_delta
+    text: "by "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "reading "
+  - type: wait
+    ms: 90
+  - type: reasoning_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "README "
+  - type: wait
+    ms: 100
+  - type: reasoning_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "see "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "project "
+  - type: wait
+    ms: 100
+  - type: reasoning_delta
+    text: "summary."
+  - type: reasoning_end
+  - type: wait
+    ms: 600
+
+  # --- Streamed tool call (low-level, chunked arguments) ---------------
+  - type: tool_call_start
+    name: "read"
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+  - type: wait
+    ms: 120
+  - type: tool_call_delta
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+    argumentsDelta: "{\"pa"
+  - type: wait
+    ms: 90
+  - type: tool_call_delta
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+    argumentsDelta: "th\": \""
+  - type: wait
+    ms: 90
+  - type: tool_call_delta
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+    argumentsDelta: "READ"
+  - type: wait
+    ms: 90
+  - type: tool_call_delta
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+    argumentsDelta: "ME.md\"}"
+  - type: tool_call_end
+    callId: "call_paced_1"
+    itemId: "fc_paced_1"
+  - type: wait
+    ms: 300
+  - type: completed
+
+  # =====================================================================
+  # Part 2: continuation — client has executed the tool and sent a
+  # function_call_output back. The mock resumes from here.
+  # =====================================================================
+
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "OK,"
+  - type: wait
+    ms: 300
+  - type: reasoning_delta
+    text: " I "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "have "
+  - type: wait
+    ms: 60
+  - type: reasoning_delta
+    text: "what "
+  - type: wait
+    ms: 60
+  - type: reasoning_delta
+    text: "I "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "need."
+  - type: wait
+    ms: 400
+  - type: reasoning_delta
+    text: " Let "
+  - type: wait
+    ms: 50
+  - type: reasoning_delta
+    text: "me "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "summarize "
+  - type: wait
+    ms: 120
+  - type: reasoning_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "point "
+  - type: wait
+    ms: 70
+  - type: reasoning_delta
+    text: "of "
+  - type: wait
+    ms: 40
+  - type: reasoning_delta
+    text: "the "
+  - type: wait
+    ms: 30
+  - type: reasoning_delta
+    text: "project "
+  - type: wait
+    ms: 100
+  - type: reasoning_delta
+    text: "plainly."
+  - type: reasoning_end
+  - type: wait
+    ms: 800
+
+  # --- Final streamed assistant message --------------------------------
+  - type: text_start
+
+  - type: text_delta
+    text: "This "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "repository "
+  - type: wait
+    ms: 120
+  - type: text_delta
+    text: "hosts "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "a "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "standalone "
+  - type: wait
+    ms: 130
+  - type: text_delta
+    text: "mock "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "LLM "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "backend "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "that "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "replays "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "pre-authored "
+  - type: wait
+    ms: 140
+  - type: text_delta
+    text: "scenarios "
+  - type: wait
+    ms: 110
+  - type: text_delta
+    text: "as "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "OpenAI "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "Responses-compatible "
+  - type: wait
+    ms: 180
+  - type: text_delta
+    text: "SSE "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "streams."
+  - type: wait
+    ms: 500
+
+  - type: text_delta
+    text: " The "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "goal "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "is "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "reproduce "
+  - type: wait
+    ms: 120
+  - type: text_delta
+    text: "streaming "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "behavior,"
+  - type: wait
+    ms: 260
+  - type: text_delta
+    text: " reasoning "
+  - type: wait
+    ms: 110
+  - type: text_delta
+    text: "blocks,"
+  - type: wait
+    ms: 220
+  - type: text_delta
+    text: " tool "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "calls,"
+  - type: wait
+    ms: 220
+  - type: text_delta
+    text: " and "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "failure "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "modes "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "against "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "a "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "deterministic "
+  - type: wait
+    ms: 150
+  - type: text_delta
+    text: "fixture,"
+  - type: wait
+    ms: 260
+  - type: text_delta
+    text: " so "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "client "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "apps "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "can "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "be "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "tested "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "without "
+  - type: wait
+    ms: 90
+  - type: text_delta
+    text: "a "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "real "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "model."
+  - type: wait
+    ms: 600
+
+  - type: text_delta
+    text: " Scenarios "
+  - type: wait
+    ms: 120
+  - type: text_delta
+    text: "live "
+  - type: wait
+    ms: 60
+  - type: text_delta
+    text: "as "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "YAML "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "files "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "and "
+  - type: wait
+    ms: 50
+  - type: text_delta
+    text: "hot-reload "
+  - type: wait
+    ms: 140
+  - type: text_delta
+    text: "on "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "change,"
+  - type: wait
+    ms: 260
+  - type: text_delta
+    text: " which "
+  - type: wait
+    ms: 80
+  - type: text_delta
+    text: "makes "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "it "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "fast "
+  - type: wait
+    ms: 70
+  - type: text_delta
+    text: "to "
+  - type: wait
+    ms: 30
+  - type: text_delta
+    text: "iterate "
+  - type: wait
+    ms: 100
+  - type: text_delta
+    text: "on "
+  - type: wait
+    ms: 40
+  - type: text_delta
+    text: "wire-protocol "
+  - type: wait
+    ms: 150
+  - type: text_delta
+    text: "bugs."
+  - type: wait
+    ms: 500
+
+  - type: text_end
+  - type: completed

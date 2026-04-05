@@ -1,0 +1,30 @@
+id: tool-call-then-hang
+description: >
+  Emits a tool call and then hangs the SSE stream without completing. Useful
+  for reproducing client-side hung-turn bugs. Inspired by the design doc
+  tool-call-interrupt example.
+
+steps:
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Inspecting the repository state."
+  - type: wait
+    ms: 50
+  - type: tool_call_start
+    name: "read"
+    callId: "call_tc_hang_1"
+    itemId: "fc_tc_hang_1"
+  - type: tool_call_delta
+    callId: "call_tc_hang_1"
+    itemId: "fc_tc_hang_1"
+    argumentsDelta: "{\"path\":\""
+  - type: tool_call_delta
+    callId: "call_tc_hang_1"
+    itemId: "fc_tc_hang_1"
+    argumentsDelta: "README.md\"}"
+  - type: tool_call_end
+    callId: "call_tc_hang_1"
+    itemId: "fc_tc_hang_1"
+  - type: wait
+    ms: 50
+  - type: hang

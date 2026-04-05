@@ -1,0 +1,17 @@
+id: long-delay-answer
+description: >
+  Reasoning block, long pause, then a short final answer. Useful for
+  reproducing spinner / timeout rendering issues during long silences.
+
+steps:
+  - type: reasoning_start
+  - type: reasoning_delta
+    text: "Thinking carefully..."
+  - type: reasoning_end
+  - type: wait
+    ms: 1500
+  - type: text_start
+  - type: text_delta
+    text: "Sorry for the wait. Here is the answer."
+  - type: text_end
+  - type: completed

@@ -1,0 +1,13 @@
+id: streamed-success
+description: Happy-path streamed assistant text with no reasoning or tools.
+
+steps:
+  - type: text_start
+  - type: text_delta
+    text: "Hello"
+  - type: text_delta
+    text: " there."
+  - type: text_delta
+    text: " All systems nominal."
+  - type: text_end
+  - type: completed
